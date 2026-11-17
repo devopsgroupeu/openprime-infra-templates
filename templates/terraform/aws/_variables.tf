@@ -1145,3 +1145,9 @@ variable "ingress_waf_acl_arn" {
   description = "ARN of a regional AWS WAFv2 web ACL attached to the monitoring ALB ingress"
   default     = ""
 }
+
+variable "external_dns_hosted_zone_ids" {
+  type        = list(string)
+  description = "Route53 hosted zone IDs external-dns may change records in"
+  default     = []
+}

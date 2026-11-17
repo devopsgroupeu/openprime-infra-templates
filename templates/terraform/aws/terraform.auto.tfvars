@@ -55,6 +55,8 @@ kubernetes_version = "1.36"
 ingress_domain = ""
 # Regional WAFv2 web ACL ARN for the monitoring ALB ingresses
 ingress_waf_acl_arn = ""
+# Route53 hosted zone IDs external-dns may write to.
+external_dns_hosted_zone_ids = []
 # @param services.eks.enableClusterCreatorAdminPermissions | displayName=Cluster Creator Admin | description=Enable cluster creator admin permissions | type=toggle
 enable_cluster_creator_admin_permissions = true
 # @param services.eks.endpointPublicAccess | displayName=Public Endpoint | description=Enable public access to cluster endpoint | type=toggle
