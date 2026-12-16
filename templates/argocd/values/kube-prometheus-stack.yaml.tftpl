@@ -128,27 +128,19 @@ grafana:
 # 4. Prometheus & Thanos sidecar
 # ────────────────────────────────────────────────────────────
 prometheus:
+  # No ingress: Prometheus has no authentication of its own. Query it through
+  # Grafana, or: kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090
   ingress:
-    enabled: ${ingress_enabled}
-    ingressClassName: alb
-    annotations:
-      alb.ingress.kubernetes.io/scheme: internet-facing
-      alb.ingress.kubernetes.io/target-type: ip
-      alb.ingress.kubernetes.io/backend-protocol: HTTP
-      alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
-      alb.ingress.kubernetes.io/ssl-redirect: "443"
-      alb.ingress.kubernetes.io/group.name: default
-      alb.ingress.kubernetes.io/healthcheck-path: /-/healthy%{~ if ingress_waf_acl_arn != "" }
-      alb.ingress.kubernetes.io/wafv2-acl-arn: "${ingress_waf_acl_arn}"%{~ endif}
-    hosts: ${prometheus_hosts}
+    enabled: false
 
   thanosService:
     enabled: true
 
   prometheusSpec:
     enableFeatures: ["exemplar-storage"]
-    enableOTLPReceiver: true
-    enableRemoteWriteReceiver: true
+    # Off: nothing in this stack pushes to Prometheus; it only scrapes.
+    enableOTLPReceiver: false
+    enableRemoteWriteReceiver: false
     walCompression: true          # saves ~50 % disk‑IO
     thanos:
       image: quay.io/thanos/thanos:v0.32.2

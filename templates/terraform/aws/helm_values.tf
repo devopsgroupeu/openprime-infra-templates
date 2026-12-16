@@ -6,7 +6,7 @@ locals {
   ingress_domain_set = var.ingress_domain != ""
 
   monitoring_ingress_hosts = {
-    for name in ["alertmanager", "grafana", "prometheus"] :
+    for name in ["alertmanager", "grafana"] :
     name => local.ingress_domain_set ? jsonencode(["${name}.${var.ingress_domain}"]) : "[]"
   }
 
@@ -34,7 +34,6 @@ locals {
         ingress_enabled     = local.ingress_domain_set
         alertmanager_hosts  = local.monitoring_ingress_hosts["alertmanager"]
         grafana_hosts       = local.monitoring_ingress_hosts["grafana"]
-        prometheus_hosts    = local.monitoring_ingress_hosts["prometheus"]
         ingress_waf_acl_arn = var.ingress_waf_acl_arn
       }
     }
