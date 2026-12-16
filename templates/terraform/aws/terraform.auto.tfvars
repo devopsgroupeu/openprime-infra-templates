@@ -62,6 +62,8 @@ enable_cluster_creator_admin_permissions = false
 eks_deletion_protection                  = false
 # @param services.eks.endpointPublicAccess | displayName=Public Endpoint | description=Enable public access to cluster endpoint | type=toggle
 endpoint_public_access = true
+# @param services.eks.endpointPublicAccessCidrs | valueType=list | displayName=Public Endpoint CIDRs | description=CIDR blocks allowed to reach the public API endpoint (one per line), 0.0.0.0/0 allows any | type=array
+endpoint_public_access_cidrs = ["0.0.0.0/0"]
 # @param services.eks.authenticationMode | displayName=Authentication Mode | description=Authentication mode for the cluster | type=dropdown | options=[{"value":"API","label":"API"},{"value":"API_AND_CONFIG_MAP","label":"API and ConfigMap"},{"value":"CONFIG_MAP","label":"ConfigMap"}]
 authentication_mode = "API"
 # @param services.eks.enableIrsa | displayName=IRSA | description=Enable IAM Roles for Service Accounts | type=toggle

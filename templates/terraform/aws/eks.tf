@@ -166,6 +166,7 @@ module "eks" {
 
   enable_cluster_creator_admin_permissions = var.enable_cluster_creator_admin_permissions
   endpoint_public_access                   = var.endpoint_public_access
+  endpoint_public_access_cidrs             = var.endpoint_public_access_cidrs
   authentication_mode                      = var.authentication_mode
   enable_irsa                              = var.enable_irsa
 

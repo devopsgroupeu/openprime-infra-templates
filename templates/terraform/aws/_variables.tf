@@ -187,6 +187,12 @@ variable "endpoint_public_access" {
   default     = true
 }
 
+variable "endpoint_public_access_cidrs" {
+  type        = list(string)
+  description = "CIDR blocks allowed to reach the public EKS API endpoint; applies only when endpoint_public_access is true"
+  default     = ["0.0.0.0/0"]
+}
+
 variable "authentication_mode" {
   type        = string
   description = "Authentication mode for EKS cluster"
