@@ -191,6 +191,11 @@ variable "endpoint_public_access_cidrs" {
   type        = list(string)
   description = "CIDR blocks allowed to reach the public EKS API endpoint; applies only when endpoint_public_access is true"
   default     = ["0.0.0.0/0"]
+
+  validation {
+    condition     = length(var.endpoint_public_access_cidrs) > 0 && alltrue([for cidr in var.endpoint_public_access_cidrs : can(cidrhost(cidr, 0))])
+    error_message = "endpoint_public_access_cidrs needs at least one valid CIDR block, e.g. 203.0.113.0/24."
+  }
 }
 
 variable "authentication_mode" {
@@ -590,7 +595,7 @@ variable "aurora_apply_immediately" {
 variable "aurora_deletion_protection" {
   type        = bool
   description = "Enable deletion protection for Aurora"
-  default     = true
+  default     = false
 }
 
 variable "aurora_final_snapshot_identifier" {

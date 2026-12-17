@@ -184,12 +184,12 @@ module "aurora_sg" {
   enable_exclusive_rules = false
 
   ingress_rules = {
-    database-from-vpc = {
-      description = "VPC Aurora ${var.aurora_engine} access"
+    for index, cidr in module.vpc.private_subnets_cidr_blocks : "database-from-private-${index}" => {
+      description = "Aurora ${var.aurora_engine} access from the private subnets"
       from_port   = local.aurora_port
       to_port     = local.aurora_port
       ip_protocol = "tcp"
-      cidr_ipv4   = module.vpc.vpc_cidr_block
+      cidr_ipv4   = cidr
     }
   }
 

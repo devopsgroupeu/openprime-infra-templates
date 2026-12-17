@@ -17,6 +17,8 @@ module "loki_s3_buckets" {
   bucket        = "${local.general_name}-${each.value}"
   force_destroy = true
 
+  attach_deny_insecure_transport_policy = true
+
   server_side_encryption_configuration = {
     rule = {
       apply_server_side_encryption_by_default = {

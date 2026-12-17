@@ -9,8 +9,35 @@ resource "aws_kms_key" "sns" {
 
   description         = "${var.global_prefix}sns-${var.environment}"
   enable_key_rotation = true
+  policy              = one(data.aws_iam_policy_document.sns_kms[*].json)
 
   tags = var.global_tags
+}
+
+data "aws_iam_policy_document" "sns_kms" {
+  count = local.sns_create_kms_key ? 1 : 0
+
+  statement {
+    sid       = "EnableAccountAdministration"
+    actions   = ["kms:*"]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
+    }
+  }
+
+  statement {
+    sid       = "AllowAwsServicesToPublish"
+    actions   = ["kms:GenerateDataKey*", "kms:Decrypt"]
+    resources = ["*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudwatch.amazonaws.com", "events.amazonaws.com"]
+    }
+  }
 }
 
 module "sns_topics" {
