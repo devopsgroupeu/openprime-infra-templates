@@ -1,4 +1,9 @@
 # @section services.opensearch.enabled begin
+locals {
+  ## A domain spans one, two or three AZs, with one private subnet in each.
+  opensearch_zone_count = min(var.az_count, 3)
+}
+
 module "opensearch" {
   source  = "terraform-aws-modules/opensearch/aws"
   version = "~> 2.11"
@@ -9,7 +14,7 @@ module "opensearch" {
   ip_address_type      = "ipv4"
 
   vpc_options = {
-    subnet_ids = slice(module.vpc.private_subnets, 0, var.az_count)
+    subnet_ids = slice(module.vpc.private_subnets, 0, min(local.opensearch_zone_count, length(module.vpc.private_subnets)))
   }
 
   security_group_rules = {
@@ -37,8 +42,8 @@ module "opensearch" {
     dedicated_master_enabled = var.opensearch_dedicated_master_enabled
     dedicated_master_type    = var.opensearch_dedicated_master_enabled ? var.opensearch_dedicated_master_type : null
     dedicated_master_count   = var.opensearch_dedicated_master_enabled ? var.opensearch_dedicated_master_count : null
-    zone_awareness_enabled   = true
-    zone_awareness_config    = { availability_zone_count = var.az_count }
+    zone_awareness_enabled   = local.opensearch_zone_count > 1
+    zone_awareness_config    = { availability_zone_count = local.opensearch_zone_count }
   }
 
   ebs_options = {
@@ -84,5 +89,16 @@ resource "random_password" "opensearch_master_user_password" {
   min_upper   = 1
   min_numeric = 1
   min_special = 1
+
+  lifecycle {
+    precondition {
+      condition     = length(module.vpc.private_subnets) > 0
+      error_message = "OpenSearch runs in the private subnets. Turn on Private Subnets in the VPC settings."
+    }
+    precondition {
+      condition     = var.opensearch_instance_count % local.opensearch_zone_count == 0
+      error_message = "OpenSearch instance count must be a multiple of the number of availability zones it uses (min(az_count, 3))."
+    }
+  }
 }
 # @section services.opensearch.enabled end
