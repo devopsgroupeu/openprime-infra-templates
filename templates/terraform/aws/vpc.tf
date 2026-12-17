@@ -35,6 +35,17 @@ module "flow_logs_bucket" {
     }
   }
 
+  lifecycle_rule = [
+    {
+      id      = "expire-flow-logs"
+      enabled = true
+
+      expiration = {
+        days = 90
+      }
+    }
+  ]
+
   control_object_ownership = true
   object_ownership         = "BucketOwnerEnforced"
 

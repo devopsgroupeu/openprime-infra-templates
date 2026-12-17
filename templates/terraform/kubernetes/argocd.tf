@@ -98,12 +98,11 @@ locals {
     "https://aws.github.io/eks-charts",
     "https://charts.jetstack.io",
     "https://kubernetes-sigs.github.io/external-dns/",
-    "https://kubernetes.github.io/ingress-nginx",
     "https://prometheus-community.github.io/helm-charts",
     "https://grafana.github.io/helm-charts",
   ]
 
-  argocd_platform_namespaces = ["argocd", "kube-system", "cert-manager", "external-dns", "ingress-nginx", "monitoring"]
+  argocd_platform_namespaces = ["argocd", "kube-system", "cert-manager", "external-dns", "monitoring"]
 
   ## Cluster-scoped kinds the generated charts and support resources create.
   argocd_platform_cluster_resources = [
@@ -401,5 +400,8 @@ resource "kubectl_manifest" "app_of_apps" {
     kubectl_manifest.repo_secret,
     kubectl_manifest.support_resources,
     kubectl_manifest.argocd_project_platform,
+    # @section services.eks.helmCharts.prometheusStack.enabled begin
+    kubernetes_secret_v1.grafana_admin,
+    # @section services.eks.helmCharts.prometheusStack.enabled end
   ]
 }

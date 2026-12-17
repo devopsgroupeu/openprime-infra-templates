@@ -1,4 +1,5 @@
-# @section services.eks.networkPolicyEnabled begin | displayName=Enable baseline NetworkPolicies (needs Intra Subnets) | default=false## Renders the baseline NetworkPolicies into argocd/support-resources/, where the
+# @section services.eks.networkPolicyEnabled begin | displayName=Enable baseline NetworkPolicies (needs Intra Subnets) | default=false
+## Renders the baseline NetworkPolicies into argocd/support-resources/, where the
 ## support-resources ArgoCD Application picks them up. Rendered from Terraform
 ## rather than shipped as static YAML because admitting the EKS control plane
 ## needs the intra subnet CIDRs, which are only known here.
