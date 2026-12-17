@@ -1,13 +1,12 @@
 # @section services.eks.enabled begin
 locals {
-  cluster_name                  = "${var.global_prefix}eks-${var.environment}"
-  eks_admin_principal_arns      = distinct(concat(var.enable_cluster_creator_admin_permissions ? [] : [data.aws_iam_session_context.current.issuer_arn], var.eks_admin_principal_arns))
-  service_account_namespace     = "kube-system"
-  ebs_csi_service_account_name  = "ebs-csi-controller-sa"
-  efs_csi_service_account_name  = "efs-csi-controller-sa"
-  vpc_cni_service_account_name  = "aws-node"
-  aws_lb_service_account_name   = "aws-lb-controller-sa"
-  external_dns_hosted_zone_arns = [for id in var.external_dns_hosted_zone_ids : "arn:aws:route53:::hostedzone/${id}"]
+  cluster_name                 = "${var.global_prefix}eks-${var.environment}"
+  eks_admin_principal_arns     = distinct(concat(var.enable_cluster_creator_admin_permissions ? [] : [data.aws_iam_session_context.current.issuer_arn], var.eks_admin_principal_arns))
+  service_account_namespace    = "kube-system"
+  ebs_csi_service_account_name = "ebs-csi-controller-sa"
+  efs_csi_service_account_name = "efs-csi-controller-sa"
+  vpc_cni_service_account_name = "aws-node"
+  aws_lb_service_account_name  = "aws-lb-controller-sa"
 }
 
 locals {
@@ -137,6 +136,20 @@ module "alb_controller_irsa_role" {
   }
 }
 
+# @section services.eks.helmCharts.externalDns.enabled begin
+## external-dns may only change records in the zone of the wizard domain. Set
+## external_dns_hosted_zone_ids to use other zones instead of the lookup.
+data "aws_route53_zone" "external_dns" {
+  count = length(var.external_dns_hosted_zone_ids) == 0 && local.ingress_domain_set ? 1 : 0
+
+  name         = var.ingress_domain
+  private_zone = false
+}
+
+locals {
+  external_dns_hosted_zone_arns = length(var.external_dns_hosted_zone_ids) > 0 ? [for id in var.external_dns_hosted_zone_ids : "arn:aws:route53:::hostedzone/${id}"] : data.aws_route53_zone.external_dns[*].arn
+}
+
 module "external_dns_irsa_role" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "~> 6.2"
@@ -155,7 +168,7 @@ module "external_dns_irsa_role" {
     }
   }
 }
-
+# @section services.eks.helmCharts.externalDns.enabled end
 
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
