@@ -11,13 +11,28 @@ resource "local_file" "network_policies" {
   content = templatefile(
     "${path.module}/../../argocd/support-resources/network-policies.yaml.tftpl",
     {
-      ## Falls back to the private subnets when this VPC has no intra subnets,
-      ## because the EKS module then places the control plane there too. An empty
-      ## list would render a policy that locks the admission webhooks out.
-      control_plane_cidrs = length(module.vpc.intra_subnets_cidr_blocks) > 0 ? module.vpc.intra_subnets_cidr_blocks : module.vpc.private_subnets_cidr_blocks
+      ## Only the intra subnets: they hold the EKS control-plane ENIs and no pods.
+      ## The private subnets would admit every pod in the VPC, see the precondition.
+      control_plane_cidrs = module.vpc.intra_subnets_cidr_blocks
       load_balancer_cidrs = module.vpc.public_subnets_cidr_blocks
+
+      ## A policy for a namespace whose chart is off protects nothing and fails the
+      ## support-resources sync, because that namespace does not exist.
+      cert_manager_enabled = try(local.helm_chart_selections["certManager"]["enabled"], false)
+      external_dns_enabled = try(local.helm_chart_selections["externalDns"]["enabled"], false)
+      monitoring_enabled = anytrue([
+        for chart in ["prometheusStack", "promtail", "loki", "tempo"] :
+        try(local.helm_chart_selections[chart]["enabled"], false)
+      ])
     }
   )
   filename = trimsuffix("${path.module}/../../argocd/support-resources/network-policies.yaml.tftpl", ".tftpl")
+
+  lifecycle {
+    precondition {
+      condition     = length(module.vpc.intra_subnets_cidr_blocks) > 0
+      error_message = "Baseline NetworkPolicies need intra subnets (Intra Subnets in the VPC settings). Without them the EKS control plane shares the private subnets with every pod, so admitting it would admit the whole VPC."
+    }
+  }
 }
 # @section services.eks.networkPolicyEnabled end
