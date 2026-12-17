@@ -73,3 +73,25 @@ data "aws_iam_policy_document" "loki_policy" {
   }
 }
 # @section services.eks.helmCharts.loki.enabled end
+
+# @section services.eks.helmCharts.prometheusStack.enabled begin
+## Grafana admin password, generated here instead of the chart's public
+## "prom-operator" default. Secrets Manager is the source of truth; the
+## kubernetes root copies it into the grafana-admin Secret the chart reads.
+resource "random_password" "grafana_admin" {
+  length  = 32
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "grafana_admin" {
+  ## name_prefix, not name: a deleted secret keeps its name for the 30-day
+  ## recovery window, so a fixed name breaks destroy-and-recreate.
+  name_prefix = "${var.global_prefix}grafana-admin-${var.environment}-"
+  description = "Grafana admin password"
+}
+
+resource "aws_secretsmanager_secret_version" "grafana_admin" {
+  secret_id     = aws_secretsmanager_secret.grafana_admin.id
+  secret_string = random_password.grafana_admin.result
+}
+# @section services.eks.helmCharts.prometheusStack.enabled end

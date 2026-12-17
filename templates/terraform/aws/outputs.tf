@@ -61,3 +61,10 @@ output "opensearch_endpoint" {
   description = "Domain-specific endpoint used to submit index, search, and data upload requests."
 }
 # @section services.opensearch.enabled end
+
+# @section services.eks.helmCharts.prometheusStack.enabled begin
+output "grafana_admin_secret_arn" {
+  value       = aws_secretsmanager_secret.grafana_admin.arn
+  description = "Secrets Manager secret holding the Grafana admin password, read by the kubernetes root"
+}
+# @section services.eks.helmCharts.prometheusStack.enabled end

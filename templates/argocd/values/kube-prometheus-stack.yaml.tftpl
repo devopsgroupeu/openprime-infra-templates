@@ -28,31 +28,31 @@ crds:
 # 2. Alertmanager & Grafana ingress
 # ────────────────────────────────────────────────────────────
 alertmanager:
+  # No ingress: Alertmanager has no authentication, anyone reaching it could read
+  # and silence alerts. Use Grafana, or:
+  # kubectl port-forward -n monitoring svc/kube-prometheus-stack-alertmanager 9093
   ingress:
-    enabled: ${ingress_enabled}
-    ingressClassName: alb
-    annotations:
-      alb.ingress.kubernetes.io/scheme: internet-facing
-      alb.ingress.kubernetes.io/target-type: ip
-      alb.ingress.kubernetes.io/backend-protocol: HTTP
-      alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
-      alb.ingress.kubernetes.io/ssl-redirect: "443"
-      alb.ingress.kubernetes.io/group.name: default
-      alb.ingress.kubernetes.io/healthcheck-path: /-/healthy%{~ if ingress_waf_acl_arn != "" }
-      alb.ingress.kubernetes.io/wafv2-acl-arn: "${ingress_waf_acl_arn}"%{~ endif}
-    hosts: ${alertmanager_hosts}
+    enabled: false
 
 grafana:
+  # Admin login from the grafana-admin Secret (terraform/kubernetes/monitoring.tf),
+  # not the chart's public "prom-operator" default.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+
   ingress:
     enabled: ${ingress_enabled}
     ingressClassName: alb
     annotations:
-      alb.ingress.kubernetes.io/scheme: internet-facing
+      # Internal: shares the internal "essential" ALB with Argo CD (kubernetes/argocd.tf), reachable over VPN only.
+      alb.ingress.kubernetes.io/scheme: internal
       alb.ingress.kubernetes.io/target-type: ip
       alb.ingress.kubernetes.io/backend-protocol: HTTP
       alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
       alb.ingress.kubernetes.io/ssl-redirect: "443"
-      alb.ingress.kubernetes.io/group.name: default
+      alb.ingress.kubernetes.io/group.name: essential
       alb.ingress.kubernetes.io/healthcheck-path: /api/health%{~ if ingress_waf_acl_arn != "" }
       alb.ingress.kubernetes.io/wafv2-acl-arn: "${ingress_waf_acl_arn}"%{~ endif}
     hosts: ${grafana_hosts}

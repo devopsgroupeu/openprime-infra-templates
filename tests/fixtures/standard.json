@@ -65,6 +65,9 @@
       "helmCharts": {
         "externalDns": {
           "enabled": true
+        },
+        "prometheusStack": {
+          "enabled": true
         }
       },
       "networkPolicyEnabled": true,
