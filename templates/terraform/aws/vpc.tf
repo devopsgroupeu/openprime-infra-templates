@@ -5,6 +5,9 @@ data "aws_availability_zones" "available" {
 
 locals {
   azs = slice(data.aws_availability_zones.available.names, 0, var.az_count)
+  ## S3 bucket names are global: AWS appends a unique suffix to this prefix. The prefix
+  ## may hold only lowercase letters, digits and hyphens, and at most 37 characters.
+  flow_logs_bucket_prefix = substr("${var.global_prefix}vpc-flow-logs-${replace(lower(var.environment), "/[^a-z0-9-]/", "-")}-", 0, 37)
   nat_gateway = {
     enable_nat_gateway     = coalesce(var.nat_gateway_strategy == "NO_NAT" ? false : true)
     single_nat_gateway     = coalesce(var.nat_gateway_strategy == "SINGLE" ? true : false)
@@ -18,7 +21,7 @@ module "flow_logs_bucket" {
 
   count = var.enable_flow_logs && var.flow_log_bucket_arn == "" ? 1 : 0
 
-  bucket        = "${var.global_prefix}vpc-flow-logs-${var.environment}"
+  bucket_prefix = local.flow_logs_bucket_prefix
   force_destroy = true
 
   block_public_acls       = true
