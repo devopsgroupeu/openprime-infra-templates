@@ -173,6 +173,11 @@ variable "eks_admin_principal_arns" {
   type        = list(string)
   description = "IAM principal ARNs (roles or users) granted cluster-admin through EKS access entries"
   default     = []
+
+  validation {
+    condition     = alltrue([for arn in var.eks_admin_principal_arns : can(regex("^arn:aws[a-z-]*:iam::[0-9]{12}:(role|user)/.+$", arn))])
+    error_message = "eks_admin_principal_arns accepts IAM role or user ARNs only, e.g. arn:aws:iam::123456789012:role/platform-admins."
+  }
 }
 
 variable "eks_deletion_protection" {

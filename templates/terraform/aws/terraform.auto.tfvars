@@ -60,6 +60,8 @@ external_dns_hosted_zone_ids = []
 # @param services.eks.enableClusterCreatorAdminPermissions | displayName=Cluster Creator Admin | description=Enable cluster creator admin permissions | type=toggle
 enable_cluster_creator_admin_permissions = false
 eks_deletion_protection                  = false
+# @param services.eks.adminPrincipalArns | valueType=list | displayName=Cluster Admin ARNs | description=IAM role or user ARNs that get cluster-admin through EKS access entries (one per line) | type=array
+eks_admin_principal_arns = []
 # @param services.eks.endpointPublicAccess | displayName=Public Endpoint | description=Enable public access to cluster endpoint | type=toggle
 endpoint_public_access = true
 # @param services.eks.endpointPublicAccessCidrs | valueType=list | displayName=Public Endpoint CIDRs | description=CIDR blocks allowed to reach the public API endpoint (one per line), 0.0.0.0/0 allows any | type=array

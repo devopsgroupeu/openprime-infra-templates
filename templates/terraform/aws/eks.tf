@@ -1,7 +1,12 @@
 # @section services.eks.enabled begin
 locals {
-  cluster_name                 = "${var.global_prefix}eks-${var.environment}"
-  eks_admin_principal_arns     = distinct(concat(var.enable_cluster_creator_admin_permissions ? [] : [data.aws_iam_session_context.current.issuer_arn], var.eks_admin_principal_arns))
+  cluster_name = "${var.global_prefix}eks-${var.environment}"
+  ## The caller stays admin so the kubernetes root can run. When the module already adds
+  ## it (cluster creator toggle), drop it from the list so the entry is not created twice.
+  eks_admin_principal_arns = toset(concat(
+    var.enable_cluster_creator_admin_permissions ? [] : [data.aws_iam_session_context.current.issuer_arn],
+    [for arn in var.eks_admin_principal_arns : arn if !(var.enable_cluster_creator_admin_permissions && arn == data.aws_iam_session_context.current.issuer_arn)],
+  ))
   service_account_namespace    = "kube-system"
   ebs_csi_service_account_name = "ebs-csi-controller-sa"
   efs_csi_service_account_name = "efs-csi-controller-sa"
@@ -184,7 +189,7 @@ module "eks" {
   enable_irsa                              = var.enable_irsa
 
   access_entries = {
-    for index, arn in local.eks_admin_principal_arns : "admin-${index}" => {
+    for arn in local.eks_admin_principal_arns : arn => {
       principal_arn = arn
       policy_associations = {
         admin = {
