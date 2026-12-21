@@ -139,7 +139,13 @@ variable "enable_vpn_gateway" {
 variable "enable_flow_logs" {
   description = "Enable VPC Flow Logs"
   type        = bool
-  default     = false
+  default     = true
+}
+
+variable "flow_log_bucket_arn" {
+  description = "ARN of an existing S3 bucket for VPC Flow Logs"
+  type        = string
+  default     = ""
 }
 
 # -------------------------------------------------------------------
@@ -160,13 +166,41 @@ variable "kubernetes_version" {
 variable "enable_cluster_creator_admin_permissions" {
   type        = bool
   description = "Enable cluster creator admin permissions"
-  default     = true
+  default     = false
+}
+
+variable "eks_admin_principal_arns" {
+  type        = list(string)
+  description = "IAM principal ARNs (roles or users) granted cluster-admin through EKS access entries"
+  default     = []
+
+  validation {
+    condition     = alltrue([for arn in var.eks_admin_principal_arns : can(regex("^arn:aws[a-z-]*:iam::[0-9]{12}:(role|user)/.+$", arn))])
+    error_message = "eks_admin_principal_arns accepts IAM role or user ARNs only, e.g. arn:aws:iam::123456789012:role/platform-admins."
+  }
+}
+
+variable "eks_deletion_protection" {
+  type        = bool
+  description = "Protect the EKS cluster against accidental deletion"
+  default     = false
 }
 
 variable "endpoint_public_access" {
   type        = bool
   description = "Enable public access to cluster endpoint"
   default     = true
+}
+
+variable "endpoint_public_access_cidrs" {
+  type        = list(string)
+  description = "CIDR blocks allowed to reach the public EKS API endpoint; applies only when endpoint_public_access is true"
+  default     = ["0.0.0.0/0"]
+
+  validation {
+    condition     = length(var.endpoint_public_access_cidrs) > 0 && alltrue([for cidr in var.endpoint_public_access_cidrs : can(cidrhost(cidr, 0))])
+    error_message = "endpoint_public_access_cidrs needs at least one valid CIDR block, e.g. 203.0.113.0/24."
+  }
 }
 
 variable "authentication_mode" {
@@ -367,48 +401,6 @@ variable "ecr_repository_encryption_type" {
   }
 }
 
-variable "ecr_lifecycle_policy_rule_priority" {
-  description = "Use ecr_repositories object. Priority for lifecycle policy rule"
-  type        = number
-  default     = 1
-}
-
-variable "ecr_lifecycle_policy_description" {
-  description = "Use ecr_repositories object. Description for lifecycle policy"
-  type        = string
-  default     = "Keep last 25 images"
-}
-
-variable "ecr_lifecycle_policy_tag_status" {
-  description = "Use ecr_repositories object. Tag status for lifecycle policy"
-  type        = string
-  default     = "tagged"
-}
-
-variable "ecr_lifecycle_policy_tag_prefix_list" {
-  description = "Use ecr_repositories object. Tag prefix list for lifecycle policy"
-  type        = list(string)
-  default     = ["v"]
-}
-
-variable "ecr_lifecycle_policy_count_type" {
-  description = "Use ecr_repositories object. Count type for lifecycle policy"
-  type        = string
-  default     = "imageCountMoreThan"
-}
-
-variable "ecr_lifecycle_policy_count_number" {
-  description = "Use ecr_repositories object. Count number for lifecycle policy"
-  type        = number
-  default     = 25
-}
-
-variable "ecr_lifecycle_policy_action_type" {
-  description = "Use ecr_repositories object. Action type for lifecycle policy"
-  type        = string
-  default     = "expire"
-}
-
 # -------------------------------------------------------------------
 # RDS
 # -------------------------------------------------------------------
@@ -460,7 +452,7 @@ variable "rds_skip_final_snapshot" {
 variable "rds_delete_automated_backups" {
   type        = bool
   description = "Whether to delete automated backups"
-  default     = true
+  default     = false
 }
 
 variable "rds_backup_retention_period" {
@@ -608,7 +600,7 @@ variable "aurora_apply_immediately" {
 variable "aurora_deletion_protection" {
   type        = bool
   description = "Enable deletion protection for Aurora"
-  default     = true
+  default     = false
 }
 
 variable "aurora_final_snapshot_identifier" {
@@ -720,12 +712,6 @@ variable "opensearch_create_access_policy" {
   default     = true
 }
 
-variable "opensearch_ip_address_type" {
-  type        = string
-  description = "IP address type for OpenSearch domain"
-  default     = "dualstack"
-}
-
 variable "opensearch_allow_explicit_index" {
   type        = string
   description = "Allow explicit index in REST actions"
@@ -776,6 +762,12 @@ variable "opensearch_dedicated_master_count" {
     condition     = var.opensearch_dedicated_master_count == 0 || var.opensearch_dedicated_master_count == 3 || var.opensearch_dedicated_master_count == 5
     error_message = "Dedicated master count must be 0, 3, or 5"
   }
+}
+
+variable "opensearch_allowed_principal_arns" {
+  type        = list(string)
+  description = "IAM role or user ARNs allowed to call the OpenSearch domain"
+  default     = []
 }
 
 variable "opensearch_node_to_node_encryption" {
@@ -906,12 +898,6 @@ variable "elasticache_node_type" {
   default     = "cache.t4g.small"
 }
 
-variable "elasticache_num_cache_nodes" {
-  description = "Number of cache nodes (for non-cluster mode)"
-  type        = number
-  default     = 1
-}
-
 variable "elasticache_parameter_group_family" {
   description = "ElastiCache parameter group family"
   type        = string
@@ -1031,7 +1017,7 @@ variable "sqs_receive_wait_time" {
 variable "sqs_create_dlq" {
   description = "Create dead letter queue for each queue"
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "sqs_max_receive_count" {
@@ -1071,7 +1057,7 @@ variable "sns_content_based_deduplication" {
 variable "sns_enable_encryption" {
   description = "Enable encryption for SNS topics"
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "sns_kms_key_id" {
@@ -1160,6 +1146,12 @@ variable "s3_versioning_enabled" {
   default     = true
 }
 
+variable "s3_noncurrent_version_expiration_days" {
+  type        = number
+  description = "Days after which noncurrent object versions are permanently deleted"
+  default     = 90
+}
+
 # -------------------------------------------------------------------
 # INGRESS DOMAIN
 # -------------------------------------------------------------------
@@ -1174,4 +1166,10 @@ variable "ingress_waf_acl_arn" {
   type        = string
   description = "ARN of a regional AWS WAFv2 web ACL attached to the monitoring ALB ingress"
   default     = ""
+}
+
+variable "external_dns_hosted_zone_ids" {
+  type        = list(string)
+  description = "Route53 hosted zone IDs external-dns may change records in"
+  default     = []
 }

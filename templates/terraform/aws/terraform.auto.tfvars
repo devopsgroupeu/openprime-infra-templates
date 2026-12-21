@@ -42,7 +42,7 @@ create_database_subnet_group = true
 # @param services.vpc.enableVpnGateway | displayName=VPN Gateway | description=Enable VPN Gateway for hybrid cloud connectivity | type=toggle
 enable_vpn_gateway = false
 # @param services.vpc.enableFlowLogs | displayName=VPC Flow Logs | description=Enable flow logs for network traffic analysis | type=toggle
-enable_flow_logs = false
+enable_flow_logs = true
 
 # -------------------------------------------------------------------
 # EKS
@@ -55,10 +55,17 @@ kubernetes_version = "1.36"
 ingress_domain = ""
 # Regional WAFv2 web ACL ARN for the monitoring ALB ingresses
 ingress_waf_acl_arn = ""
+# Route53 hosted zone IDs external-dns may write to.
+external_dns_hosted_zone_ids = []
 # @param services.eks.enableClusterCreatorAdminPermissions | displayName=Cluster Creator Admin | description=Enable cluster creator admin permissions | type=toggle
-enable_cluster_creator_admin_permissions = true
+enable_cluster_creator_admin_permissions = false
+eks_deletion_protection                  = false
+# @param services.eks.adminPrincipalArns | valueType=list | displayName=Cluster Admin ARNs | description=IAM role or user ARNs that get cluster-admin through EKS access entries (one per line) | type=array
+eks_admin_principal_arns = []
 # @param services.eks.endpointPublicAccess | displayName=Public Endpoint | description=Enable public access to cluster endpoint | type=toggle
 endpoint_public_access = true
+# @param services.eks.endpointPublicAccessCidrs | valueType=list | displayName=Public Endpoint CIDRs | description=CIDR blocks allowed to reach the public API endpoint (one per line), 0.0.0.0/0 allows any | type=array
+endpoint_public_access_cidrs = ["0.0.0.0/0"]
 # @param services.eks.authenticationMode | displayName=Authentication Mode | description=Authentication mode for the cluster | type=dropdown | options=[{"value":"API","label":"API"},{"value":"API_AND_CONFIG_MAP","label":"API and ConfigMap"},{"value":"CONFIG_MAP","label":"ConfigMap"}]
 authentication_mode = "API"
 # @param services.eks.enableIrsa | displayName=IRSA | description=Enable IAM Roles for Service Accounts | type=toggle
@@ -158,7 +165,7 @@ rds_performance_insights_retention_period = 7
 # @param services.rds.monitoringInterval | displayName=Enhanced Monitoring (seconds) | description=OS metrics collection frequency | type=dropdown | options=[{"value":0,"label":"Disabled"},{"value":1,"label":"1 second (Most detailed)"},{"value":5,"label":"5 seconds"},{"value":10,"label":"10 seconds"},{"value":15,"label":"15 seconds"},{"value":30,"label":"30 seconds"},{"value":60,"label":"60 seconds (Recommended)"}]
 rds_monitoring_interval = 60
 # @param services.rds.deleteAutomatedBackups | displayName=Delete Automated Backups | description=Delete backups when instance is deleted | type=toggle
-rds_delete_automated_backups = true
+rds_delete_automated_backups = false
 
 # @module services.aurora | displayName=Aurora Serverless | category=Database | description=Serverless relational database with auto-scaling
 # @param services.aurora.engine | displayName=Database Engine | description=Aurora database engine | type=dropdown | options=[{"value":"aurora-postgresql","label":"Aurora PostgreSQL"},{"value":"aurora-mysql","label":"Aurora MySQL"}]
@@ -233,8 +240,6 @@ opensearch_advanced_security_enabled = true
 opensearch_internal_user_database_enabled = true
 # @param services.opensearch.createAccessPolicy | displayName=Create Access Policy | description=Create domain access policy | type=toggle
 opensearch_create_access_policy = true
-# @param services.opensearch.ipAddressType | displayName=IP Address Type | description=IP address type for the domain | type=dropdown | options=[{"value":"ipv4","label":"IPv4 only"},{"value":"dualstack","label":"IPv4 and IPv6 (Dual Stack)"}]
-opensearch_ip_address_type = "dualstack"
 # @param services.opensearch.allowExplicitIndex | valueType=string | default=true | displayName=Allow Explicit Index | description=Allow explicit index in multi-action requests | type=toggle
 opensearch_allow_explicit_index = "true"
 
@@ -249,8 +254,6 @@ elasticache_engine = "valkey"
 elasticache_engine_version = "7.2"
 # @param services.elasticache.nodeType | displayName=Node Type | description=Instance type for cache nodes | type=dropdown | options=[{"value":"cache.t4g.micro","label":"t4g.micro - 0.5GB (Graviton, cost-effective)"},{"value":"cache.t4g.small","label":"t4g.small - 1.37GB (Graviton, recommended)"},{"value":"cache.t4g.medium","label":"t4g.medium - 3.09GB (Graviton)"},{"value":"cache.t3.micro","label":"t3.micro - 0.5GB (x86)"},{"value":"cache.t3.small","label":"t3.small - 1.37GB (x86)"},{"value":"cache.t3.medium","label":"t3.medium - 3.09GB (x86)"},{"value":"cache.r6g.large","label":"r6g.large - 13.07GB (Memory-optimized Graviton)"},{"value":"cache.r7g.large","label":"r7g.large - 13.07GB (Latest Graviton)"}]
 elasticache_node_type = "cache.t4g.small"
-# @param services.elasticache.numCacheNodes | displayName=Number of Cache Nodes | description=Number of cache nodes in the cluster | type=number | min=1 | max=20
-elasticache_num_cache_nodes = 1
 # @param services.elasticache.parameterGroupFamily | displayName=Parameter Group Family | description=Must match your engine and version | type=dropdown | options=[{"value":"valkey7","label":"valkey7"},{"value":"redis7","label":"redis7"},{"value":"redis6.x","label":"redis6.x"},{"value":"memcached1.6","label":"memcached1.6"}]
 elasticache_parameter_group_family = "valkey7"
 # @param services.elasticache.transitEncryption | displayName=Transit Encryption (TLS) | description=Encrypt data in transit | type=toggle
@@ -356,7 +359,7 @@ sqs_delay_seconds = 0
 # @param services.sqs.receiveWaitTime | displayName=Receive Wait Time (seconds) | description=Long polling wait time | type=number | min=0 | max=20
 sqs_receive_wait_time = 0
 # @param services.sqs.createDeadLetterQueue | displayName=Dead Letter Queue | description=Capture failed messages for debugging | type=toggle
-sqs_create_dlq = false
+sqs_create_dlq = true
 # @param services.sqs.maxReceiveCount | displayName=Max Receive Count | description=Attempts before moving to DLQ | type=number | min=1 | max=1000
 sqs_max_receive_count = 3
 # @param services.sqs.enableEncryption | displayName=Server-Side Encryption | description=Encrypt messages at rest | type=toggle
@@ -374,7 +377,7 @@ sns_fifo_topics = false
 # @param services.sns.contentBasedDeduplication | displayName=Content-Based Deduplication | description=Auto-deduplicate based on message content | type=toggle
 sns_content_based_deduplication = false
 # @param services.sns.enableEncryption | displayName=Enable Encryption | description=Encrypt messages at rest | type=toggle
-sns_enable_encryption = false
+sns_enable_encryption = true
 # @param services.sns.kmsKeyId | valueType=string | default= | displayName=KMS Key ID | description=KMS key for encryption | type=text
 sns_kms_key_id = null
 

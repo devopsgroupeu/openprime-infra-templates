@@ -6,7 +6,7 @@ locals {
   ingress_domain_set = var.ingress_domain != ""
 
   monitoring_ingress_hosts = {
-    for name in ["alertmanager", "grafana", "prometheus"] :
+    for name in ["grafana"] :
     name => local.ingress_domain_set ? jsonencode(["${name}.${var.ingress_domain}"]) : "[]"
   }
 
@@ -32,9 +32,7 @@ locals {
       template_values_file = "${path.module}/../../argocd/values/kube-prometheus-stack.yaml.tftpl"
       values = {
         ingress_enabled     = local.ingress_domain_set
-        alertmanager_hosts  = local.monitoring_ingress_hosts["alertmanager"]
         grafana_hosts       = local.monitoring_ingress_hosts["grafana"]
-        prometheus_hosts    = local.monitoring_ingress_hosts["prometheus"]
         ingress_waf_acl_arn = var.ingress_waf_acl_arn
       }
     }
@@ -107,6 +105,7 @@ locals {
         external_dns_role_arn = module.external_dns_irsa_role.arn
         region                = var.region
         domain_filters        = local.external_dns_domain_filters
+        txt_owner_id          = local.cluster_name
       }
     }
     # @section services.eks.helmCharts.externalDns.enabled end

@@ -49,15 +49,24 @@
       "defaultNodeGroupMaxUnavailable": 8,
       "defaultNodeGroupMinSize": 8,
       "enableClusterCreatorAdminPermissions": false,
+      "adminPrincipalArns": ["arn:aws:iam::123456789012:role/ci-gate-admin"],
       "enableIrsa": false,
       "endpointPublicAccess": false,
+      "endpointPublicAccessCidrs": ["203.0.113.0/24", "198.51.100.10/32"],
       "karpenterNodepoolArch": "ci-arm64",
       "karpenterNodepoolCapacityType": "ci-spot",
       "kubernetesVersion": "ci-1.33",
       "defaultNodeGroupInstanceTypes": [
         "t4g.medium"
       ],
-      "helmCharts": {},
+      "helmCharts": {
+        "externalDns": {
+          "enabled": true
+        },
+        "prometheusStack": {
+          "enabled": true
+        }
+      },
       "networkPolicyEnabled": true,
       "karpenterEnabled": true
     },
@@ -91,7 +100,6 @@
       "engine": "ci-redis",
       "engineVersion": "ci-7.2",
       "nodeType": "ci-cache.t4g.small",
-      "numCacheNodes": 3,
       "parameterGroupFamily": "ci-redis7",
       "transitEncryption": false,
       "atRestEncryption": false,
@@ -108,6 +116,56 @@
         "ci-gate-assets",
         "ci-gate-uploads"
       ]
+    },
+    "sns": {
+      "enabled": true,
+      "topicNames": ["ci-gate-alerts"],
+      "fifoTopics": false,
+      "contentBasedDeduplication": false,
+      "enableEncryption": true,
+      "kmsKeyId": null
+    },
+    "opensearch": {
+      "enabled": true,
+      "domainName": "ci-opensearch",
+      "version": "ci-OpenSearch_2.19",
+      "instanceType": "ci-m7g.medium.search",
+      "instanceCount": 2,
+      "dedicatedMasterEnabled": false,
+      "dedicatedMasterType": "ci-t3.small.search",
+      "dedicatedMasterCount": 0,
+      "ebsEnabled": true,
+      "ebsVolumeSize": 64,
+      "ebsVolumeType": "ci-gp3",
+      "customEndpointEnabled": false,
+      "nodeToNodeEncryption": true,
+      "enforceHttps": true,
+      "tlsSecurityPolicy": "ci-Policy-Min-TLS-1-2-2019-07",
+      "advancedSecurityEnabled": true,
+      "internalUserDatabaseEnabled": true,
+      "masterUserName": "ci-admin",
+      "createAccessPolicy": true,
+      "allowExplicitIndex": true
+    },
+    "msk": {
+      "enabled": true,
+      "kafkaVersion": "ci-3.9.x",
+      "numberOfBrokerNodes": 4,
+      "brokerNodeInstanceType": "ci-kafka.t3.small"
+    },
+    "sqs": {
+      "enabled": true,
+      "queueNames": ["ci-gate-jobs"],
+      "fifoQueues": false,
+      "contentBasedDeduplication": false,
+      "visibilityTimeout": 45,
+      "messageRetention": 86400,
+      "maxMessageSize": 131072,
+      "delaySeconds": 5,
+      "receiveWaitTime": 10,
+      "createDeadLetterQueue": true,
+      "maxReceiveCount": 5,
+      "enableEncryption": true
     },
     "vpc": {
       "enabled": true,
