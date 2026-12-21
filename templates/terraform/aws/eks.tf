@@ -189,7 +189,9 @@ module "eks" {
   enable_irsa                              = var.enable_irsa
 
   access_entries = {
-    for arn in local.eks_admin_principal_arns : arn => {
+    ## The caller keeps the "cluster_creator" key the module used when the creator toggle
+    ## was on, so existing clusters see no change to its access entry.
+    for arn in local.eks_admin_principal_arns : (arn == data.aws_iam_session_context.current.issuer_arn ? "cluster_creator" : arn) => {
       principal_arn = arn
       policy_associations = {
         admin = {
